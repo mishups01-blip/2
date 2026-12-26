@@ -1,3 +1,4 @@
+import { createStarterProject } from './seedProject';
 import type { EsnPropAttachment, Project, ScenePropInstance, ValidationIssue } from '../types/esn';
 import { CORE_PROP_ASSETS } from './assetLibrary';
 import { buildScriptDocument } from './scriptParser';
@@ -1263,7 +1264,18 @@ function esnQuote(value: string): string {
  * Includes a lossless structured PAYLOAD block so round-trip import preserves 100% of
  * tracks, keyframes, events, captions, rigs, and unknownFields cleanly.
  */
-export function serializeProjectToNativeESN(project: Project): string {
+export function serializeProjectToNativeESN(input: Project): string {
+  // Older or partially saved projects can lack these sections; fill them so export never crashes.
+  const defaults = createStarterProject();
+  const project: Project = {
+    ...input,
+    script:
+      input.script ??
+      buildScriptDocument({ title: input.name, rawSource: '', sourceFormat: 'paste' }).document,
+    cast: (input.cast ?? []).map((c) => ({ ...c, palette: c.palette ?? defaults.cast[0].palette })),
+    renderProfile: input.renderProfile ?? defaults.renderProfile,
+    audioTracks: input.audioTracks ?? [],
+  };
   const lines: string[] = [];
   lines.push(`# EKALAL SCENE NOTATION (Native Block Syntax v${project.schemaVersion || '1.0.0'})`);
   lines.push(`# Safe declarative format — zero eval, preserves verbatim script & Unicode.`);
