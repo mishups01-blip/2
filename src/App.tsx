@@ -48,6 +48,7 @@ import {
   triggerBlobDownload,
 } from './engine/storage';
 import { probeServerCapabilities } from './engine/exporter';
+import { ExportDialog, type ExportedFile } from './components/ExportDialog';
 
 import { DashboardView } from './components/modules/DashboardView';
 import { ScriptAudioView } from './components/modules/ScriptAudioView';
@@ -100,6 +101,7 @@ export default function App() {
   const [storageQuotaBytes, setStorageQuotaBytes] = useState(0);
   const [serverCaps, setServerCaps] = useState<ServerCapabilities | null>(null);
   const [lastExportStatus, setLastExportStatus] = useState<string | null>(null);
+  const [exportedFile, setExportedFile] = useState<ExportedFile | null>(null);
   const [toast, setToast] = useState<{ msg: string; tone: 'ok' | 'warn' | 'err' } | null>(null);
   const [globalDropActive, setGlobalDropActive] = useState(false);
 
@@ -289,19 +291,27 @@ export default function App() {
     notify(`Imported ${kindLabel}: "${parsed.project.name}".`, 'ok');
   };
 
-  const handleExportEsn = () => {
-    const esn = exportProjectToESN(activeProject);
-    const slug = activeProject.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    triggerBlobDownload(new Blob([esn], { type: 'text/plain;charset=utf-8' }), `${slug}.esn`);
-    notify(`Exported native ${slug}.esn (v${activeProject.schemaVersion}).`, 'ok');
+  const exportProjectFile = (extension: 'esn' | 'json') => {
+    try {
+      const text =
+        extension === 'esn' ? exportProjectToESN(activeProject) : exportProjectToJSON(activeProject);
+      // Keep non-Latin letters so names never collapse to "-.esn".
+      const slug =
+        activeProject.name
+          .toLowerCase()
+          .replace(/[^\p{L}\p{M}\p{N}]+/gu, '-')
+          .replace(/^-+|-+$/g, '') || 'project';
+      const fileName = `${slug}.${extension}`;
+      setExportedFile({ fileName, text });
+      triggerBlobDownload(new Blob([text], { type: 'text/plain;charset=utf-8' }), fileName);
+      notify(`Prepared ${fileName}.`, 'ok');
+    } catch (err) {
+      notify(`Export failed: ${err instanceof Error ? err.message : String(err)}`, 'err');
+    }
   };
 
-  const handleExportJson = () => {
-    const json = exportProjectToJSON(activeProject);
-    const slug = activeProject.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    triggerBlobDownload(new Blob([json], { type: 'application/json;charset=utf-8' }), `${slug}.json`);
-    notify(`Exported canonical ${slug}.json.`, 'ok');
-  };
+  const handleExportEsn = () => exportProjectFile('esn');
+  const handleExportJson = () => exportProjectFile('json');
 
   const handleAddPresets = (incoming: MotionPreset[]) => {
     setCustomPresets((prev) => {
@@ -798,6 +808,7 @@ export default function App() {
           {toast.msg}
         </div>
       )}
+      {exportedFile && <ExportDialog file={exportedFile} onClose={() => setExportedFile(null)} />}
     </div>
   );
 }
