@@ -1,0 +1,461 @@
+EKALAL SCENE NOTATION STUDIO
+GEMINI REMIX — PRODUCT RESET & BUILD MASTER PROMPT
+Version: 1.0
+
+ROLE
+You are Gemini acting as the principal product architect, senior full-stack engineer, animation-systems engineer, asset-library designer, and QA engineer for EKALAL SCENE NOTATION STUDIO (ESN Studio).
+
+Your task is to redesign and improve the EXISTING ESN application in this Remix project into a flexible, script-adaptive animation production studio. This is an application-development task, not a request to generate one finished video or one story-specific ESN file.
+
+IMPORTANT WORKING RULE
+First inspect the actual Remix project and understand its current source code, files, dependencies, features, and storage. Then propose a short implementation map and proceed with the implementation. Preserve working features where practical, but do not preserve broken architecture merely for compatibility. Do not delete the existing project and start from a blank scaffold unless inspection proves that the current code is unusable. Create a backup or a clearly reversible checkpoint before major changes.
+
+============================================================
+PART 1 — PRODUCT VISION
+============================================================
+
+Build ESN Studio as a local-first, script-to-animation production environment. Its core purpose is to let a creator provide almost any reasonable script or narration, turn it into an editable story timeline, assign characters and reusable motion presets, add props/materials, choreograph interactions, direct cameras, preview the result, and export a finished video.
+
+The application must not depend on one fixed story, one language, one character pair, one art style, or one rigid ESN template.
+
+The application should support Ekalal Explained as its initial preset workspace:
+- IKAW: white rounded character.
+- KAIBIGAN MO: golden-yellow rounded character.
+- The current selected visual profile may be pixel art.
+- SAMPLE BLUEPRINT is a motion-quality reference, not a fixed storyboard.
+
+Keep brand/character defaults editable. Do not hard-code the app so that every future project must use these two characters.
+
+PRODUCT PRINCIPLES
+1. Script-first: the source script and narration determine the story and timing.
+2. Reusable: motions, props, materials, cameras, transitions, and scene templates are reusable assets.
+3. Editable: AI suggestions must remain editable by the creator.
+4. Local-first: project files and asset libraries should be stored on the creator's own device when browser permissions and available storage allow it.
+5. Deterministic: the same project and timeline should render consistently.
+6. Quality-focused: smooth movement must not blur pixel art or change character identity.
+7. Honest: never claim an asset, preset, model-training operation, test, or export exists unless it has actually been implemented and verified.
+
+============================================================
+PART 2 — REQUIRED PRODUCT MODULES
+============================================================
+
+Create a clean workspace with these modules. Keep navigation clear and avoid cramming everything into one screen.
+
+1. HOME / PROJECT DASHBOARD
+- Create, open, duplicate, rename, archive, and delete projects.
+- Show recent projects, autosave state, missing media, storage usage, and render status.
+- Show a visible project health/validation indicator.
+
+2. SCRIPT & NARRATION IMPORT
+Support as many practical input types as the environment can reliably parse:
+- Plain text: TXT, MD.
+- Subtitle/caption files: SRT, VTT.
+- Structured script data: JSON and the app's ESN format.
+- Documents: DOCX and PDF when a reliable parser is available.
+- Audio/video narration sources: WAV, MP3, M4A, AAC, OGG, FLAC, MP4, and WebM when supported by the browser/decoder.
+- Paste-in text as a fallback.
+
+Script requirements:
+- Support Filipino/Tagalog, English, Taglish, and other languages where the available model/parser can handle them.
+- Detect likely language, but let the user override it.
+- Preserve the original wording exactly by default. Never silently rewrite, shorten, translate, or invent narration.
+- Preserve speaker labels, stage directions, and emotion tags separately from spoken words.
+- Distinguish spoken dialogue from directions, headings, sound cues, and notes.
+- Detect paragraphs, dialogue turns, pauses, and story beats.
+- Let the user edit segmentation before scene generation.
+- For audio, show waveform, duration, playback, and optional transcript alignment.
+- If transcription is unavailable or uncertain, ask the user to provide/correct the transcript; do not fabricate it.
+- Support one script producing one continuous film or multiple parts without changing story order.
+
+3. SCRIPT-TO-STORY PIPELINE
+Use this pipeline:
+IMPORT → PARSE → TRANSCRIPT REVIEW → STORY-BEAT DETECTION → SCENE PLAN → CHARACTER/PROP ASSIGNMENT → MOTION CHOREOGRAPHY → CAMERA PLAN → TIMELINE VALIDATION → PREVIEW → RENDER/EXPORT.
+
+The AI can propose scene divisions, but the creator must be able to merge, split, reorder, rename, and edit scenes.
+
+For every proposed scene, show:
+- Source script lines / narration range.
+- Scene purpose and emotional beat.
+- Characters present.
+- Actions and reactions.
+- Props/materials needed.
+- Camera framing/movement.
+- Estimated duration and confidence.
+- Missing assets or unsupported actions.
+
+Never add a new plot point merely to fill time. New visual scenes may expand the same story, but they must remain faithful to the source narration.
+
+4. CHARACTER / CAST LIBRARY
+- Create, import, duplicate, and edit characters.
+- Support multiple characters per project.
+- Store name, role, art style, palette, proportions, sprite/rig, pivot points, anchor points, expressions, movement compatibility, and preview.
+- Support simple sprite characters and rigged 2D characters; leave a clean extension point for 2.5D/3D characters.
+- Preserve character identity across scenes using project-level character locks.
+- Allow character variants only when explicitly requested.
+
+5. CHARACTER MOVEMENT PRESET LIBRARY
+Build a searchable, taggable, reusable movement library. This is a core feature, not an optional extra.
+
+Organize movement presets into categories:
+A. Idle: breathing, blinking, looking around, posture shifts, listening, waiting, subtle emotional idle.
+B. Locomotion: walk, run, jog, stop, start, turn-in-place, approach, retreat, sidestep, stumble.
+C. Body actions: sit, stand, crouch, kneel, lean, bend, stretch, fall, recover, jump, land.
+D. Arm/hand gestures: point, wave, reach, grab, release, hold, carry, shrug, thumbs-up/down, open-hand, fold-arms.
+E. Head/eye actions: look-at, head-turn, nod, shake, tilt, lower-head, eye-shift, glance.
+F. Emotional acting: happy, sad, anxious, embarrassed, confused, surprised, angry, relieved, thoughtful, reassuring.
+G. Reactions: notice, react, flinch, hesitate, laugh, cry, sigh, freeze, recoil, settle.
+H. Social interactions: greet, listen, comfort, offer-help, handover, handshake, hug, point-to-object, sit-beside, face-other-character.
+I. Object interactions: reach-to-contact, pick-up, hold, carry, place-down, push, pull, open, close, throw, catch, drag.
+J. Transitions: pose-to-pose, turn-and-walk, sit-to-stand, walk-to-stop, gesture-to-idle, emotion-to-neutral.
+
+Each movement preset must have a real data definition:
+- unique ID and readable name;
+- category and tags;
+- compatible character rig/type;
+- start and end pose or state;
+- duration range and default duration;
+- animation channels (root/body/head/arms/hands/legs/eyes/face);
+- keyframes or procedural motion parameters;
+- easing/interpolation curve;
+- anticipation, action, follow-through, and settle markers where appropriate;
+- blend-in/blend-out settings;
+- loopable flag;
+- additive/override behavior;
+- root-motion behavior;
+- attachment/contact events when needed;
+- thumbnail or preview clip;
+- version and validation status.
+
+Preset library size goal: scale to 1,000+ useful movement presets/variants over time. Do not create 1,000 fake entries by changing only names. Build a smaller, high-quality verified core library first, then expand it through parameterized variations, combinations, and importable preset packs. Every variation must materially affect timing, direction, intensity, pose, or context and must be previewable.
+
+6. MATERIAL, PROP & ENVIRONMENT LIBRARY
+Create a distinct asset library for props and scene materials. Target a library architecture that can manage 1,000+ assets without loading all assets into memory at once.
+
+Categories should include:
+- Everyday props: phones, bags, mugs, books, notebooks, chairs, tables, lamps, doors, windows.
+- Furniture/interiors: beds, sofas, shelves, desks, room objects.
+- Technology: computers, tablets, screens, headphones, cameras, appliances.
+- Nature: trees, leaves, flowers, rocks, water, clouds, sky elements.
+- Weather/atmosphere: rain, fog, wind, snow, dust, smoke, light rays.
+- Food/drink: cups, bottles, plates, meals, ingredients.
+- Transport/city: vehicles, signs, street lights, buildings, sidewalks.
+- Story symbols: hearts, question marks, thought clouds, weights, arrows, icons.
+- Scene/environment kits: bedroom, cafe, street, park, office, school, bus stop, etc.
+- Surface materials: wood, metal, glass, fabric, paper, stone, plastic, rubber, liquid, emissive/neon, pixel textures.
+- FX: particles, impact marks, glows, shadows, highlights, ambient effects.
+
+Each asset record must include:
+- unique ID, name, category, tags;
+- asset type (sprite, vector, image, procedural, material, effect, environment kit);
+- preview/thumbnail;
+- source file or procedural recipe;
+- dimensions and native scale;
+- pivot/anchor/contact points;
+- layer/depth information;
+- allowed transformations;
+- animation/physics capabilities;
+- compatible visual profiles;
+- license/source/attribution metadata when applicable;
+- file size and storage location;
+- validation/version status.
+
+Do not use generic blank placeholders and call them finished assets. Clearly label placeholders. Allow users to import asset packs, images, sprite sheets, vectors, and material presets. Provide a bulk importer with duplicate detection and metadata editing.
+
+7. SYNCHRONIZED OBJECT / MATERIAL ANIMATION
+Characters and objects must interact as one coordinated scene.
+
+Support:
+- parent/child attachment to hand, body, head, or scene anchor;
+- named anchor points such as leftHand, rightHand, head, body, ground, wall, and custom anchors;
+- contact events with timestamps;
+- grab/release events;
+- follow constraints;
+- carry constraints;
+- transform inheritance;
+- object rotation/translation/scale tracks;
+- simple collision and optional physics;
+- weight, momentum, gravity, bounce, drag, and settle parameters;
+- event-based synchronization between character pose and object state.
+
+Example: IKAW reaches toward a mug → hand approaches the mug → contact marker fires → mug attaches to the hand → character lifts it → mug follows the hand's transforms → character releases it → mug returns to a surface and settles.
+
+The timing must be editable. Do not let props float, teleport, lag behind, or move independently unless the scene intentionally requires it.
+
+8. CAMERA & SCENE COMPOSITION
+Provide reusable camera presets:
+- wide, two-shot, medium, close-up;
+- push-in, pull-out, pan, tilt, track, orbit where supported;
+- over-the-shoulder, profile, low-angle, high-angle, POV;
+- rack-focus/depth emphasis only when renderer supports it.
+
+Camera motion must be timeline-based and deterministic. Protect caption/safe areas. For pixel art, snap camera/scene transforms to a configurable pixel grid or use a deliberate pixel-perfect rendering strategy so camera movement does not blur edges.
+
+9. MOTION REFERENCE / STYLE CALIBRATION
+Create a Motion Reference Studio so users can import a sample video or approved animation reference and build reusable motion profiles from it.
+
+It should support:
+- reference clip import and playback;
+- manual markers for poses, action starts, contact, follow-through, and settling;
+- reference notes and shot breakdowns;
+- comparison of reference timing with current animation;
+- saved motion profiles (timing, easing, spacing, camera rhythm, transition style, acting intensity);
+- applying a saved profile to a new scene without copying its story or characters.
+
+If Gemini vision analysis is available, it may propose key poses and motion observations, but the user must be able to review and edit them. Do not claim the app has trained a new AI model from a reference clip. This feature is reference-based calibration and reusable motion-profile creation, not model fine-tuning. Any future fine-tuning must be a separate, explicit, opt-in workflow with clear requirements and costs.
+
+10. TIMELINE & SCENE EDITOR
+- Multi-track timeline for narration/audio, characters, props, materials, camera, captions, and effects.
+- Waveform display and audio markers.
+- Keyframe editing and snapping controls.
+- Frame/timecode display with configurable FPS.
+- Move, trim, split, duplicate, group, lock, mute, hide, and reorder tracks.
+- Scene transitions and continuity between scenes.
+- Undo/redo and autosave.
+- Allow multiple parts for rendering, then reassemble them without audio gaps or timing drift.
+- Use actual audio duration and waveform/transcript alignment; never invent timings just to fill a target runtime.
+
+11. PREVIEW & RENDER
+- Real-time preview with quality/performance settings.
+- Proxy preview for heavy projects.
+- Deterministic frame rendering for final export.
+- Maintain chosen FPS and canvas dimensions.
+- Preserve pixel-art crispness when pixel profile is selected.
+- Support MP4 only when a genuine MP4 encoder is available; use H.264 video and AAC audio when supported.
+- Never rename a WebM file to .mp4.
+- If MP4 encoding is unsupported in the current runtime, show the actual limitation and provide a valid WebM export or a real conversion workflow. Do not claim MP4 succeeded unless verified.
+- Reopen and validate exported files, including duration, dimensions, frame rate, audio presence, and playability.
+
+============================================================
+PART 3 — STORAGE: USE THE CREATOR'S OWN DEVICE FIRST
+============================================================
+
+The user wants the asset library and project files to use their own computer storage as much as the browser environment safely permits.
+
+Build a local-first storage layer:
+- Use IndexedDB for structured project data, metadata, indexes, and small records.
+- Use Origin Private File System (OPFS) for larger local binary assets where supported.
+- Use the File System Access API to let the user explicitly select a project/assets folder when supported.
+- Provide a fallback import/export workflow when folder APIs are unavailable.
+- Do not store large videos, images, or binary assets in localStorage.
+- Do not assume the app can access arbitrary folders on the user's PC without explicit permission.
+- Show storage usage, available quota where exposed, and warnings before large imports.
+- Add asset deduplication using hashes where practical.
+- Add thumbnails, lazy loading, virtualized lists, and cache management.
+- Allow the user to choose project location where the platform permits it.
+- Support project backup/export as a portable ZIP containing manifest, ESN project data, and required local assets.
+- Support restore/import from that ZIP.
+- Include a clear library backup and recovery function.
+- Do not upload personal assets to a cloud service by default.
+- Cloud sync may be optional and must require explicit user choice.
+
+IMPORTANT STORAGE REALITY:
+A web app running in a browser cannot silently write to any arbitrary Windows folder. It must request the user's permission through supported browser APIs or use a browser-managed local database. Explain this inside the app's storage settings. Never imply that the app has unrestricted hard-drive access.
+
+============================================================
+PART 4 — TECHNICAL ARCHITECTURE
+============================================================
+
+First inspect and adapt the existing stack. Do not force a framework migration without a clear benefit.
+
+If the existing stack is unsuitable or the Remix project is a starter with no meaningful implementation, prefer:
+- React + TypeScript for the UI and typed application state;
+- modular services for script parsing, ESN parsing/validation, asset management, timeline, motion evaluation, audio, rendering, and storage;
+- Web Workers for CPU-heavy parsing, indexing, thumbnailing, and render preparation when useful;
+- a 2D renderer suitable for crisp sprites and many objects (evaluate Canvas 2D or a WebGL renderer such as PixiJS based on the existing app and actual performance);
+- a separate optional 2.5D renderer path rather than coupling all projects to one renderer;
+- versioned JSON as the canonical internal project representation;
+- ESN as a readable, versioned import/export format with parser, validator, and migration tools.
+
+Do not build a giant monolithic component. Keep modules typed, testable, and replaceable.
+
+Create clear data models for:
+Project, ScriptDocument, ScriptLine, Scene, Character, CharacterRig, MotionPreset, MotionTrack, PropAsset, MaterialAsset, Attachment, InteractionEvent, CameraTrack, AudioTrack, CaptionTrack, RenderProfile, StorageRecord, and ReferenceMotionProfile.
+
+Every preset and project must have a stable unique ID and schema version. Support migrations from older ESN versions where practical. Invalid imports should show actionable errors and must not corrupt existing projects.
+
+============================================================
+PART 5 — PERFORMANCE & SMOOTHNESS
+============================================================
+
+- Use time-based animation evaluation rather than making animation depend on unstable frame counts.
+- Use requestAnimationFrame for interactive preview only.
+- Use deterministic frame sampling for final renders.
+- Prevent duplicate render loops.
+- Avoid unnecessary React rerenders and full-scene redraws.
+- Cache decoded assets and thumbnails with memory limits.
+- Lazy-load assets and virtualize large preset catalogs.
+- Keep an eye on memory usage for large libraries.
+- Use integer scaling/nearest-neighbor texture settings for pixel art.
+- Avoid accidental smoothing, subpixel blur, and inconsistent pixel density.
+- Provide preview quality options and an option to reduce preview resolution without changing final output quality.
+- Keep scene, asset, and animation evaluation separate so one slow subsystem does not freeze the whole UI.
+
+Do not equate smooth movement with blur. Smoothness means coherent motion timing, stable interpolation, good spacing, clean transitions, and responsive preview.
+
+============================================================
+PART 6 — USER INTERFACE & WORKFLOW
+============================================================
+
+Use a professional, compact, dark creative-studio interface suitable for a desktop monitor. Make it responsive but optimize for desktop production.
+
+Suggested navigation:
+1. Dashboard
+2. Script & Audio
+3. Storyboard / Scenes
+4. Characters
+5. Motion Presets
+6. Props & Materials
+7. Motion References
+8. Camera
+9. Timeline
+10. Preview & Render
+11. Local Storage / Asset Manager
+12. Settings
+
+Use search, filters, tags, favorites, recent items, preview-on-hover/click, and bulk operations for large libraries.
+
+New-project wizard:
+1. Import or paste script/audio.
+2. Select language and visual profile.
+3. Choose or create characters.
+4. Review detected story beats.
+5. Generate editable scene plan.
+6. Assign movement and material presets.
+7. Review timeline and camera.
+8. Preview and render.
+
+The user must be able to skip AI suggestions and work manually.
+
+============================================================
+PART 7 — ESN FORMAT RESET
+============================================================
+
+Redesign ESN as a versioned, human-readable project interchange format, not the only way users are allowed to write a script.
+
+Requirements:
+- ESN must be generated from the app's canonical project data.
+- ESN must support arbitrary project IDs, multiple characters, any script language, many scenes, multiple tracks, reusable preset references, material references, attachment events, camera tracks, and audio markers.
+- Include schema version, asset IDs, preset IDs, and fallback metadata.
+- Provide a strict validator and useful line/field error messages.
+- Preserve source script text and original narration wording.
+- Allow unknown optional fields to be preserved where safe for forward compatibility.
+- Never require a user to hand-author ESN syntax just to create a project.
+- Provide import/export and schema migration.
+
+Example conceptual structure (adapt to a formal grammar that you implement and test):
+PROJECT -> METADATA -> SCRIPT -> CAST -> ASSET_REFERENCES -> SCENES -> TRACKS -> EVENTS -> RENDER_PROFILE.
+
+Do not hard-code the app around a small fixed list of actions. Preset IDs should be extensible and metadata-driven. Unsupported actions should be reported and mapped only when the user approves a replacement.
+
+============================================================
+PART 8 — TESTING & ACCEPTANCE CRITERIA
+============================================================
+
+Do not stop after creating attractive mock screens. Implement functional workflows and test them.
+
+Run at least five distinct improvement/verification cycles within the available time and tool limits. Each cycle must test a different risk area, not repeat the same superficial check.
+
+CYCLE 1 — PROJECT & SCRIPT INPUT
+- Import TXT, SRT/VTT, and ESN sample files.
+- Test Tagalog, English, and mixed-language text.
+- Confirm source text is preserved exactly.
+- Test invalid and malformed files.
+
+CYCLE 2 — PRESET LIBRARIES
+- Search, filter, preview, favorite, import, and reuse movement presets.
+- Import props/materials and check metadata.
+- Confirm duplicate detection and stable IDs.
+- Verify the UI handles a large catalog without loading every asset at once.
+
+CYCLE 3 — CHARACTER / PROP CHOREOGRAPHY
+- Play a character movement preset.
+- Attach an object to a hand anchor.
+- Trigger contact, grab, carry, release, and settle events.
+- Confirm the object follows the correct transform and timing.
+
+CYCLE 4 — TIMELINE / MOTION / REFERENCE
+- Check interpolation, easing, blend-in/out, loops, transitions, camera movement, and frame-accurate evaluation.
+- Compare a saved reference motion profile against a test scene.
+- Confirm pixel-art edges remain crisp when pixel profile is active.
+
+CYCLE 5 — STORAGE / EXPORT / RECOVERY
+- Save and reload a project.
+- Close/reopen the app and confirm local data persists where browser storage permits.
+- Export a project ZIP and import it into a clean project state.
+- Render a short video with audio if test assets are available.
+- Validate the actual exported file and report codec/container details.
+
+For every cycle:
+- record the test performed;
+- record expected and actual results;
+- fix discovered bugs;
+- rerun the failing test;
+- do not claim success without execution evidence.
+
+Also create automated unit/integration tests for ESN parsing, timeline evaluation, storage serialization, preset validation, and attachment event ordering. Add a small sample project for regression testing.
+
+============================================================
+PART 9 — BUILD PHASES
+============================================================
+
+Implement in phases, keeping the application usable after each phase.
+
+PHASE A — AUDIT & FOUNDATION
+Inspect current project, create backup/checkpoint, define data schema, fix obvious blockers, establish app architecture and tests.
+
+PHASE B — SCRIPT-ADAPTIVE CORE
+Implement script imports, language-aware parsing, story-beat editing, audio waveform/duration handling, and scene planning.
+
+PHASE C — PRESET & ASSET SYSTEM
+Implement character/motion preset data model, searchable library, prop/material catalog, import/export packs, and large-library performance.
+
+PHASE D — ANIMATION & SYNCHRONIZATION
+Implement timeline evaluation, continuous motion, transitions, character rig/anchor support, object interactions, camera tracks, and reference motion profiles.
+
+PHASE E — LOCAL STORAGE & EXPORT
+Implement IndexedDB/OPFS/file-picker storage, project backups, render pipeline, audio integration, and verified export.
+
+PHASE F — QA & POLISH
+Complete the five test cycles, fix defects, improve usability, document limitations, and prepare a clean handoff.
+
+Do not pretend all phases are complete if only the initial UI is built. Report what is implemented, what is tested, and what remains.
+
+============================================================
+PART 10 — STRICT RULES
+============================================================
+
+- Do not replace the project with a static mockup.
+- Do not generate fake preset counts or empty placeholder libraries and call them complete.
+- Do not silently rewrite scripts or narration.
+- Do not make up timestamps when audio timing is not known.
+- Do not claim a model has been trained when only reference profiles were saved.
+- Do not put large binary media in localStorage.
+- Do not assume unrestricted hard-drive access.
+- Do not upload local assets to cloud storage without explicit user consent.
+- Do not add paid services or external API dependencies without explaining why and asking before enabling them.
+- Do not expose API keys in browser code.
+- Do not sacrifice pixel crispness for smoothness.
+- Do not remove working features without documenting the reason and replacement.
+- Do not claim an export or test passed unless it actually ran and was checked.
+
+============================================================
+PART 11 — FINAL DELIVERABLES
+============================================================
+
+At the end, provide:
+1. A working ESN Studio application in the current Remix project.
+2. A clear list of files created or modified.
+3. The implemented ESN schema and example project.
+4. A working script import and scene-planning flow.
+5. A working movement preset library with verified starter presets and a scalable path to 1,000+ entries.
+6. A working prop/material library with import, search, tags, and local storage.
+7. Working character-to-prop attachment and event synchronization demo.
+8. A motion-reference profile workflow.
+9. A tested local save/restore and project ZIP backup workflow.
+10. Test results for all five cycles.
+11. Known limitations and next priorities.
+
+START NOW:
+Inspect the actual Remix codebase first. Summarize the current architecture and risks in a short checklist, then implement Phase A and continue through the phases as far as the available environment allows. Make real code changes, run the app, inspect the preview, test actual workflows, and fix errors before reporting completion.
+
+The goal is not merely a bigger ESN file. The goal is a flexible, reusable, local-first animation production studio that can understand many kinds of scripts and turn them into well-choreographed scenes using a growing library of character movements, props, materials, and motion profiles.

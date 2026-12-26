@@ -1,0 +1,601 @@
+EKALAL ESN STUDIO — GEMINI REMIX ALL-IN-ONE REPAIR & UPGRADE MASTER PROMPT
+Version: 2.0
+Purpose: Repair the existing app so ordinary narration scripts create real animation, while native .esn files and existing .json projects both work.
+
+ROLE
+You are the senior full-stack engineer, animation-runtime engineer, parser engineer, and QA lead for the EXISTING EKALAL ESN STUDIO project in Google AI Studio Remix.
+
+The application already exists. Do NOT rebuild it from scratch. Do NOT replace the project with a mockup, static demo, or unrelated new application. Inspect the actual source code first, find the root causes, and repair the existing implementation. Preserve existing working UI, characters, presets, projects, storage, and export features unless a change is necessary and justified.
+
+THE USER'S MAIN REQUIREMENT
+The creator should be able to paste or upload an ordinary narration script and have the app turn it into actual animated scenes. The creator should NOT have to manually write ESN code for every video.
+
+At the same time, advanced users must be able to import and export native .esn files directly. Existing .json projects must remain compatible.
+
+THE CORRECT PRODUCT MODEL
+- Creator-facing input: ordinary narration/script text (primary workflow).
+- Internal representation: one normalized, validated scene-and-motion project model.
+- ESN: native editable structured project format; generated automatically from narration and available for advanced import/export.
+- JSON: retained as a backward-compatible project format.
+- Animation runtime: executes actual character, prop, camera, and transition clips from the normalized project model.
+
+Expected workflow:
+PASTE / UPLOAD NARRATION
+→ READ AND PRESERVE SCRIPT
+→ INTERPRET STORY BEATS
+→ PLAN SCENES
+→ ASSIGN REAL CHARACTER ACTION PRESETS
+→ ASSIGN PROP / MATERIAL ACTIONS
+→ ADD CAMERA AND TRANSITION CLIPS
+→ VALIDATE ALL REFERENCES AND TIMING
+→ BUILD EXECUTABLE TIMELINE
+→ PREVIEW ACTUAL MOVEMENT
+→ EDIT
+→ RENDER AND EXPORT
+
+A script appearing in a text box, captions appearing on screen, or scene cards being generated does NOT count as successful animation. Characters and objects must visibly move in preview and in final rendering.
+
+============================================================
+1. FIRST: INSPECT THE EXISTING PROJECT AND REPRODUCE THE BUGS
+============================================================
+
+Before coding:
+1. Inspect the complete repository structure, package/dependency files, app entry points, components, hooks, state management, storage, parser, schema, script input, AI generation, scene planner, timeline, character rig, movement presets, material/prop library, preview renderer, audio, and export modules.
+2. Trace the full path from script upload/paste to the animation renderer.
+3. Trace the full path from file picker/drag-and-drop to project import and from project data to export.
+4. Reproduce the user's reported script problem: upload or paste a real narration script and determine why characters do not move.
+5. Reproduce the JSON-only import restriction with a native .esn file.
+6. Reproduce any audio or WebM/MP4 export failures that are present in the existing app.
+7. Identify exact root causes and list the source files/functions involved before making changes.
+8. Create a safe backup, git branch, or restore point before modifying important files.
+9. Preserve the current stack and dependencies unless there is a demonstrated technical reason to change them.
+10. Never claim to inspect, reproduce, fix, or test anything that was not actually accessed or run.
+
+Likely causes to investigate, not assume:
+- Script importer only saves/displays text.
+- No script-to-scene interpreter is invoked.
+- Scene descriptions are generated but there are no executable action clips.
+- Model output action names do not match registered presets.
+- Character IDs do not match rig IDs.
+- Timeline clips are not passed to the preview renderer.
+- Preview is static or is reading stale state.
+- Keyframes are never evaluated.
+- Parser/schema failures are swallowed.
+- UI reports success after text upload only.
+- The file picker, MIME checks, extension checks, or JSON.parse-only code reject .esn.
+
+============================================================
+2. UNIVERSAL SCRIPT INPUT — NARRATION IS THE MAIN INPUT
+============================================================
+
+Support these creator inputs:
+- Paste text into the script editor.
+- Upload .txt and .md narration files.
+- Support Filipino/Tagalog, English, Taglish, and mixed-language text.
+- Preserve paragraph breaks, speaker labels, punctuation, emoji, and voice/emotion tags.
+- Optionally support SRT/VTT subtitle input if compatible with the current app.
+- Optionally accept narration audio and use its real duration/timing when available.
+- Offer native .esn and existing .json import as advanced project workflows.
+
+Script preservation rules:
+- Preserve original narration wording exactly. Never silently rewrite, translate, shorten, reorder, or invent spoken dialogue.
+- Treat bracketed tags such as [thoughtful], [energetic], [softly], and [reassuring] as metadata, not spoken text.
+- Distinguish voice-over narration from character dialogue. Default to voice-over narration with characters acting visually while the narrator speaks.
+- Do not make characters lip-sync every voice-over line. Only create lip-sync or spoken dialogue acting when speaker labels or explicit dialogue indicate it, or the user enables lip-sync.
+- Do not remove lines that are difficult to interpret. Mark them for review and preserve them.
+- If no audio is provided, estimate timing from configurable speaking rate and word/sentence boundaries; label estimated timing as provisional and let the user edit it.
+- If audio is provided, measure its actual duration and use waveform/audio alignment or available speech alignment. Do not invent exact timestamps.
+
+============================================================
+3. SCRIPT-TO-MOTION PIPELINE — FIX THE MAIN FUNCTIONAL FAILURE
+============================================================
+
+Implement a clear staged pipeline rather than one opaque AI response:
+A. Read input and preserve the raw source.
+B. Normalize whitespace for analysis without changing the preserved source text.
+C. Segment text into sentences and meaningful narration beats.
+D. Classify beats: hook, setup, action, reaction, explanation, emotional shift, realization, transition, resolution, or other appropriate types.
+E. Extract characters, relationships, emotion, setting, objects, implied actions, and visual intent.
+F. Group related beats into scenes while maintaining story order.
+G. Generate a scene plan with specific visible actions, not only a prose description.
+H. Convert that plan into executable character clips, prop clips, camera clips, and transition clips.
+I. Validate IDs, preset names, assets, timing, rig compatibility, and clip overlaps.
+J. Compile to the normalized internal project/timeline model.
+K. Render the same compiled timeline in preview and export.
+
+For EVERY scene, create structured data for:
+- Scene ID, narration line references, start/end, setting, and continuity state.
+- Characters: visible state, rig ID, position, scale, facing, gaze, expression, and starting/ending pose.
+- Character action clips: clip ID, start/end, actual registered preset ID, target character, parameters, easing, blend-in/out, and layer/priority.
+- Body/pose channels where supported: root, torso, head, arms, hands, legs, gaze, facial/expression.
+- Props/materials: stable asset ID, instance ID, location, scale, rotation, pivot, attachment point, and style compatibility.
+- Prop action clips and interactions: approach, reach, contact, grasp, attach, carry, release, drop, push, pull, slide, bounce, settle, or other supported behaviors.
+- Camera shot, framing, movement, focus target, easing, and duration.
+- Scene transition, caption timing, and safe caption placement.
+- Continuity information needed by the next scene.
+
+Do not create one static pose per narration line. The planner must produce acting beats with preparation, execution, reaction, and settling when appropriate.
+
+Do not force every narration line into a separate scene. Group beats when continuity is more natural. Keep the story, order, and meaning intact.
+
+============================================================
+4. EXECUTABLE CHARACTER ANIMATION — NOT TEXT-ONLY DESCRIPTIONS
+============================================================
+
+This is mandatory. Every generated action must become a real executable timeline clip.
+
+Inspect the current character rig and registered preset library. Map AI-generated intent to actual supported preset IDs. Never invent function names or assume a preset exists.
+
+If the current rig does not support a requested movement, use a supported composite movement or clearly flag it as unsupported; do not claim it moved.
+
+The timeline/runtime must support:
+- Absolute start/end time for clips.
+- Target character and target rig.
+- Real registered preset/action ID.
+- Parameters (direction, speed, intensity, distance, duration, mood, etc.).
+- Keyframes or procedural motion curves.
+- Easing/interpolation.
+- Blend-in and blend-out.
+- Layer/priority and conflict resolution.
+- Constraints, parent/child relationships, and attachments.
+- Contact/event markers.
+- Deterministic evaluation at any timestamp.
+
+Use absolute timeline time as the source of truth. Do not update positions by adding arbitrary amounts every render frame. Preview and export evaluated at the same timestamp must produce the same pose.
+
+Support, where the existing rig allows:
+- Idle, breathing, blinking, gaze, posture shifts.
+- Walk, run, stop, turn, approach, retreat.
+- Sit, stand, lean, bend, crouch, rise.
+- Reach, point, wave, hold, offer, shrug, open arms.
+- Listen, reassure, help, greet, console, exchange objects.
+- Surprise, sadness, frustration, relief, confidence, embarrassment, curiosity.
+- Anticipation, follow-through, overlap, settle, recovery.
+- Smooth transition between presets without snapping or frozen gaps.
+
+Use continuous motion curves and pose interpolation. Preserve visual style and silhouette. Avoid unnecessary repetitive bouncing.
+
+============================================================
+5. MOVEMENT PRESET LIBRARY — BUILD A REAL, SEARCHABLE CATALOG
+============================================================
+
+Create or repair a reusable movement preset system. It should be extensible toward 1,000+ meaningful variations, but do NOT create fake entries, duplicate presets, or thousands of names with no implementation.
+
+Use a smaller set of composable, tested motion primitives plus data-driven variations.
+
+Categories may include:
+- Idle and breathing.
+- Locomotion.
+- Turns and orientation.
+- Posture changes.
+- Hand and arm gestures.
+- Facial expressions and gaze.
+- Emotional reactions.
+- Social interactions.
+- Object interaction.
+- Transitions and recovery.
+- Secondary motion.
+
+Each preset must contain:
+- Stable unique ID.
+- Human-readable name and tags.
+- Compatible rig/character types.
+- Channels affected.
+- Default duration and configurable parameters.
+- Entry/exit pose or blend requirements.
+- Required assets, if any.
+- Preview/demo reference.
+- Implementation status: tested, experimental, or unsupported.
+- Version and compatibility metadata.
+
+Generate preset variations using parameters such as speed, intensity, direction, duration, and emotion. Avoid redundant stored copies.
+
+============================================================
+6. MATERIAL / PROP / ENVIRONMENT LIBRARY — SCALABLE TO 1,000+
+============================================================
+
+Build a searchable asset/material library with stable IDs and categories. Make the architecture capable of managing 1,000+ assets; populate only with real assets that exist or that are actually generated/installed.
+
+Categories may include:
+- Handheld props.
+- Furniture.
+- Household objects.
+- Electronics.
+- Food and drink.
+- Clothing and accessories.
+- Nature and environment.
+- Vehicles.
+- Buildings and interior objects.
+- Backgrounds and surfaces.
+- Particles, lighting, and visual effects.
+
+Each asset should include:
+- Stable ID and display name.
+- Category, tags, description.
+- Actual source file and local storage URI/reference.
+- Preview thumbnail and missing-file status.
+- Dimensions, pivot/origin, anchor points, scale rules.
+- Style/palette compatibility.
+- Pixel-art rendering settings where appropriate.
+- Allowed transforms and interaction behaviors.
+- Version and licensing/source metadata when applicable.
+
+Do not use placeholder cards as if they were working assets. Allow users to import their own assets and organize them into packs. Provide asset search, filters, favorites, tags, and duplicate detection.
+
+============================================================
+7. CHARACTER-TO-PROP SYNCHRONIZATION
+============================================================
+
+Character actions and object motion must form one coordinated event sequence.
+
+Example: when a character picks up a mug:
+1. Character notices and looks at the mug.
+2. Arm/hand anticipates and reaches toward it.
+3. Hand reaches the defined contact point.
+4. Contact event occurs at the correct time.
+5. Mug attaches to the hand anchor with correct offset/rotation.
+6. Mug follows the hand/body motion without drifting.
+7. Character can carry, rotate, or offer the mug.
+8. On release, the mug detaches and follows the configured motion/physics.
+9. Mug settles without teleporting or jittering.
+
+Support attachment anchors such as left hand, right hand, head, body, ground, wall, and custom rig anchors where available.
+
+Implement or repair:
+- Parent-child transforms.
+- Anchor/pivot alignment.
+- Contact event timing.
+- Attach/detach events.
+- Basic collision/ground constraints where appropriate.
+- Object follow constraints.
+- Release velocity and settle behavior where appropriate.
+
+Avoid objects floating independently while a character appears to hold them. The renderer must evaluate character and prop transforms from the same timeline timestamp.
+
+============================================================
+8. MOTION REFERENCE STUDIO — REUSE SAMPLE BLUEPRINT QUALITY
+============================================================
+
+Support importing or referencing an approved motion/video example such as SAMPLE BLUEPRINT. The goal is to build reusable motion profiles, not to pretend the model has been fine-tuned.
+
+Where technically feasible, allow the user or an analysis tool to record/reference:
+- Key poses and pose timing.
+- Movement duration.
+- Timing and spacing.
+- Easing curves.
+- Anticipation and follow-through.
+- Overlapping motion.
+- Settling behavior.
+- Camera framing and movement.
+- Character acting intensity.
+
+Save extracted or manually authored motion profiles as reusable, editable presets with source reference and confidence/status. Never claim automatic motion extraction is accurate unless it has been measured and validated.
+
+Preserve the currently selected art style (including pixel-art when selected). Motion quality can be inspired by SAMPLE BLUEPRINT without copying unrelated scenes or changing character design.
+
+============================================================
+9. CAMERA, SCENE, AND CAPTION SYSTEM
+============================================================
+
+Support reusable camera clips such as:
+- Wide, medium, close, two-shot, over-the-shoulder, profile, high angle, low angle, POV, tracking.
+- Pan, tilt, push-in, pull-out, tracking, controlled handheld motion where appropriate.
+- Smooth camera easing and focus targets.
+
+Camera movements must be synchronized to story beats and character actions. Avoid random motion or excessive cuts.
+
+Preserve caption readability:
+- Synchronize captions with narration.
+- Do not cover character faces or important props.
+- Use readable mobile-safe size and margins.
+- Do not reveal upcoming captions too early.
+- Preserve exact narration wording unless the user explicitly requests edits.
+
+============================================================
+10. AUDIO, TIMING, AND MP4 EXPORT
+============================================================
+
+Inspect and repair the existing audio and export pipeline if these issues exist.
+
+Audio:
+- Ensure the full narration is included.
+- Prevent missing, muted, distorted, truncated, or delayed audio.
+- Preserve source audio quality as far as possible.
+- Use actual audio duration and measured alignment when audio is provided.
+- Avoid inventing timestamps.
+- Verify synchronization after render/export.
+- Check sample rate, channel count, encoding, gain, and clipping.
+
+MP4:
+- The required delivery format is a genuine playable .mp4 file.
+- Prefer H.264 video and AAC audio where supported by the chosen pipeline.
+- Do not rename WebM bytes with an .mp4 extension.
+- Inspect actual browser/codec support and the current export implementation.
+- If in-browser recording cannot create MP4, implement a technically valid encoding/transcoding route compatible with the current app (use an existing backend if present, or a suitable client-side encoder such as FFmpeg.wasm only if practical and tested).
+- Keep JSON/ESN project export separate from video export.
+- Verify the downloaded file's container, codecs, duration, audio stream, resolution, and playback.
+
+Do not claim MP4 export works until a real exported file has been tested in a media player or equivalent validation tool.
+
+============================================================
+11. NATIVE .ESN IMPORT/EXPORT — FIX JSON-ONLY RESTRICTION
+============================================================
+
+The app must support both:
+1. Native `.esn` text projects.
+2. Existing `.json` project files.
+
+The creator must be able to select or drag-and-drop a .esn file directly. Do NOT require manual renaming or conversion to .json.
+
+Audit every import path:
+- File input `accept` attribute.
+- Extension/MIME validation.
+- Drag/drop handlers.
+- JSON-only parsing checks.
+- JSON.parse usage.
+- Project normalization and validators.
+- Save/load/export functions.
+
+Native ESN handling:
+- Read .esn as UTF-8 text.
+- Use a real ESN lexer/parser for the actual grammar in this project.
+- Do NOT send native ESN text to JSON.parse.
+- Support PROJECT, CAST, SCRIPT, SCENE blocks and the syntax variants actually used by existing project files.
+- Support nested braces, arrays, semicolon-separated fields, quoted/single-quoted strings, identifiers, hex colors, timestamps, durations, booleans, and numeric values as applicable.
+- Preserve Filipino/English/Taglish, apostrophes, punctuation, Unicode, and emoji.
+- Handle escaped quotes and line breaks correctly.
+- Provide line/column errors for malformed input.
+- Never use eval() or new Function() on imported file content.
+- Do not silently drop unknown fields; preserve them as extension metadata when safe or report them clearly.
+
+Internal model:
+- Normalize .esn and .json into ONE existing project model. Do not create disconnected parallel models.
+- Preserve narration, scenes, characters, actions, expressions, props, palettes, camera instructions, timing, and metadata.
+- Run schema validation and report unsupported render features without crashing.
+
+JSON compatibility:
+- Keep existing .json import/export working.
+- Add explicit migrations for older versions if necessary.
+- Do not change the existing JSON schema without migration tests.
+
+Export:
+- Add native .esn serialization/export.
+- Preserve exact narration and scene order.
+- Keep existing .json export.
+- Ensure exported .esn can be re-imported with round-trip equivalence.
+- Use correct filenames and MIME handling; do not simply rename JSON content.
+
+============================================================
+12. LOCAL STORAGE — USE THE USER'S COMPUTER RESPONSIBLY
+============================================================
+
+The user wants to use their own computer storage for projects and assets.
+
+Inspect the existing storage system and implement a local-first architecture using browser-supported options where appropriate:
+- IndexedDB for project records, metadata, settings, and asset indexes.
+- Origin Private File System (OPFS) for large local binary assets when supported.
+- File System Access API for user-selected folders when the browser supports it and the user grants permission.
+- Standard file upload/download as a fallback.
+- ZIP backup/restore for project portability.
+
+Requirements:
+- Do not claim unrestricted access to the user's drive.
+- Ask for explicit folder permission before reading/writing a selected folder.
+- Show storage usage and quota warnings where available.
+- Handle quota errors, unavailable APIs, browser restrictions, and permission revocation.
+- Avoid storing large media as base64 inside project JSON.
+- Keep project metadata separate from large asset binaries.
+- Store asset references robustly and detect missing files.
+- Provide backup/restore and clear project deletion controls.
+- Never silently delete user data.
+
+============================================================
+13. PIXEL-ART AND VISUAL QUALITY PRESERVATION
+============================================================
+
+If pixel-art mode is selected, preserve crisp pixel appearance:
+- Nearest-neighbor scaling where appropriate.
+- Stable pixel density and grid alignment.
+- No unwanted blur or antialiasing.
+- No sprite distortion or flickering.
+- Avoid subpixel movement that damages pixel clarity unless deliberately handled by the renderer.
+
+If another approved rendering style is selected, preserve that style. Do not impose pixel art globally if the project supports multiple styles.
+
+============================================================
+14. PERFORMANCE AND RENDERER RELIABILITY
+============================================================
+
+Improve smoothness without sacrificing quality:
+- Use requestAnimationFrame appropriately for preview playback.
+- Evaluate clips from absolute timeline time.
+- Avoid multiple duplicate animation loops.
+- Reduce unnecessary state updates and renders.
+- Cache reusable assets and derived data appropriately.
+- Dispose of unused audio, image, and rendering resources.
+- Avoid memory leaks and stale object references.
+- Keep preview and export deterministic.
+- Handle long timelines and large asset libraries without freezing the UI.
+- Use workers only when supported and beneficial; keep a fallback.
+
+Do not use arbitrary position increments per frame as the source of truth. At a given timestamp, the same project must produce the same result.
+
+============================================================
+15. USER EXPERIENCE REQUIREMENTS
+============================================================
+
+Keep the current visual design unless a focused UI change is necessary.
+
+Main creator workflow:
+1. Paste or upload narration.
+2. Choose characters/style/reference if desired.
+3. Click Analyze Script.
+4. Review generated beats and scene plan.
+5. Click Generate Animation.
+6. See characters and props actually animate in preview/timeline.
+7. Edit scene/action/asset if needed.
+8. Export video or project.
+
+Make the distinction clear between:
+- Script imported.
+- Story analyzed.
+- Scene plan generated.
+- Motion clips generated.
+- Timeline compiled.
+- Preview playing.
+- Export completed.
+
+Never show a success state for text import when the motion-generation stage failed.
+
+Give actionable errors and allow retrying only the failed stage rather than regenerating everything.
+
+============================================================
+16. REQUIRED TESTING — FIVE DISTINCT REPAIR CYCLES
+============================================================
+
+Perform FIVE real improvement/testing attempts. Each attempt must verify a different part of the system or fix an identified failure. Do not make meaningless changes just to claim five attempts.
+
+ATTEMPT 1 — ROOT-CAUSE AND REGRESSION BASELINE
+- Reproduce script-not-moving-characters bug.
+- Reproduce .esn rejected / JSON-only import bug.
+- Inspect audio/export issues if present.
+- Record root causes, affected files, and baseline results.
+
+ATTEMPT 2 — UNIVERSAL SCRIPT TO EXECUTABLE MOTION
+- Test pasted Tagalog narration.
+- Test uploaded .txt or .md narration.
+- Confirm original wording is preserved.
+- Confirm beats become actual executable action clips.
+- Confirm character rig IDs and preset IDs resolve.
+- Confirm preview shows visible continuous movement, not only scene descriptions.
+
+ATTEMPT 3 — NATIVE ESN + JSON IMPORT/EXPORT
+- Import a valid native .esn file.
+- Import an existing .json file.
+- Test Filipino text, apostrophes, punctuation, Unicode, emoji, multiple scenes, and timestamps.
+- Reject malformed files with clear line/column errors.
+- Export .esn and re-import; compare normalized data.
+- Export/re-import JSON; verify compatibility.
+- Verify failed imports do not corrupt the open project.
+
+ATTEMPT 4 — CHARACTER/PROP SYNCHRONIZATION + AUDIO/MP4
+- Test a character reaches, grasps, carries, and releases a prop.
+- Verify hand/prop attachment and contact timing.
+- Verify camera and scene transitions.
+- Verify narration audio is complete and synchronized.
+- Export a real MP4 and verify container, codecs, video, audio, and playback.
+
+ATTEMPT 5 — FULL END-TO-END REGRESSION AND PERFORMANCE
+- Run a representative full narration through the complete pipeline.
+- Verify all narration beats are represented.
+- Verify no static/frozen characters where movement is expected.
+- Verify movement smoothness, timing, props, captions, and camera.
+- Verify local storage save/load and backup/restore where implemented.
+- Run automated tests, build, and type checks.
+- Fix failures caused by the changes and retest affected areas.
+
+If a test cannot be completed because of missing data, browser/API limitations, or unavailable infrastructure, state the exact blocker. Never fabricate results. More than five attempts are allowed if the available runtime permits and a failure needs another repair cycle.
+
+============================================================
+17. AUTOMATED TESTS TO ADD OR UPDATE
+============================================================
+
+At minimum test:
+A. Script paste creates a normalized script project.
+B. .txt and .md narration upload work.
+C. Tagalog/Taglish punctuation, emotion tags, and apostrophes are preserved.
+D. Scene planner creates executable action clips, not only scene summaries.
+E. Generated preset IDs resolve against the real registry.
+F. Timeline evaluation at the same timestamp is deterministic.
+G. Preview visibly moves the character over time.
+H. Props attach/follow/release with correct anchors and timing.
+I. Native .esn import works via picker and drag/drop.
+J. Existing .json import still works.
+K. Malformed ESN reports useful line/column information.
+L. ESN export/import round-trip preserves normalized data.
+M. JSON export/import remains compatible.
+N. Failed import does not replace/corrupt the current project.
+O. Local storage save/load works within browser permission/quota limits.
+P. Audio remains present and synchronized after export.
+Q. Exported MP4 is genuinely MP4, playable, and includes audio.
+R. No imported text is executed as code.
+
+============================================================
+18. STRICT PRESERVATION AND SECURITY RULES
+============================================================
+
+DO NOT:
+- Rebuild the application from scratch.
+- Replace working modules without technical reason.
+- Remove existing characters, presets, assets, projects, or features.
+- Change the story or rewrite narration without explicit request.
+- Pretend scene text is executable animation.
+- Invent preset names or asset files.
+- Claim 1,000+ assets exist when they do not.
+- Claim model training occurred when only reference analysis/preset extraction was performed.
+- Rename WebM output to .mp4 without encoding.
+- Use eval(), new Function(), or execute imported ESN/script content.
+- Delete user data or access local folders without permission.
+- Claim tests passed unless actually executed.
+
+Do:
+- Preserve backups and user data.
+- Keep changes modular and maintainable.
+- Reuse existing components and preset registrations.
+- Keep ESN and JSON in one normalized internal project model.
+- Document parser and schema behavior.
+- Show progress and actionable failures.
+- Fix regressions introduced by the repair.
+
+============================================================
+19. DEFINITION OF DONE
+============================================================
+
+The upgrade is complete only when:
+1. Normal narration can be pasted/uploaded without requiring manual ESN authoring.
+2. Narration is interpreted into a coherent scene plan.
+3. Scene plans compile into real executable character and prop motion clips.
+4. Characters visibly move in preview, not merely display static scene cards.
+5. Movement presets resolve to real implementations and are reusable.
+6. Props/materials are attached and synchronized during interactions.
+7. Native .esn files can be imported directly.
+8. Existing .json files remain compatible.
+9. Native .esn export and re-import work.
+10. Local storage uses the user's computer where browser permissions and APIs allow, with clear fallbacks.
+11. Audio remains complete and synchronized.
+12. Exported MP4 is genuinely encoded and playable, if MP4 export is part of the current app.
+13. Existing working features and user data remain intact.
+14. Five distinct testing cycles have been attempted and their actual results documented.
+15. Build, type checks, and relevant automated tests pass, or remaining failures are clearly reported.
+
+============================================================
+20. FINAL DELIVERY REPORT
+============================================================
+
+Before finishing, provide:
+- Root cause of the script-not-moving-characters bug.
+- Root cause of the JSON-only import restriction.
+- Root causes of any audio/export issues found.
+- Architecture changes made.
+- Exact files changed.
+- Features repaired and added.
+- Preset/asset catalog counts that actually exist and have been verified.
+- Local storage APIs actually implemented and browser limitations.
+- Five test-cycle results, including failed tests and retries.
+- Actual MP4/audio validation results if tested.
+- Remaining limitations and next steps.
+
+Do not submit only a plan. Implement the repairs in the existing Remix project. Do not claim completion if only the UI or prompt has changed.
+
+FINAL OBJECTIVE
+Make EKALAL ESN STUDIO a reliable narration-to-animation application:
+
+CREATOR WRITES OR UPLOADS NORMAL NARRATION.
+THE APP UNDERSTANDS THE STORY.
+THE APP GENERATES AND EXECUTES CHARACTER + PROP + CAMERA MOVEMENT.
+THE CREATOR CAN EDIT THE RESULT.
+THE APP CAN IMPORT/EXPORT NATIVE .ESN AND EXISTING .JSON.
+THE PROJECT AND ASSETS CAN BE STORED LOCALLY WITH USER PERMISSION.
+THE FINAL ANIMATION IS SMOOTH, SYNCHRONIZED, AND EXPORTABLE.
+
+Fix the existing application. Preserve what works. Make the complete pipeline function end to end.
