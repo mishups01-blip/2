@@ -348,6 +348,7 @@ export interface MaterialAsset extends PropAsset {
 }
 
 export interface SceneCharacterInstance {
+  visible?: boolean;
   characterId: string;
   x: number; // Stage normalized or world px (base 960x540 logical space)
   y: number;

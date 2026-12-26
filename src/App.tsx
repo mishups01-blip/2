@@ -48,6 +48,7 @@ import {
   triggerBlobDownload,
 } from './engine/storage';
 import { probeServerCapabilities } from './engine/exporter';
+import { withPlaceholderAssets } from './engine/placeholderAssets';
 import { ExportDialog, type ExportedFile } from './components/ExportDialog';
 
 import { DashboardView } from './components/modules/DashboardView';
@@ -121,8 +122,8 @@ export default function App() {
     const byId = new Map<string, PropAsset>();
     for (const a of ALL_CORE_ASSETS) byId.set(a.id, a);
     for (const a of customAssets) byId.set(a.id, a);
-    return Array.from(byId.values());
-  }, [customAssets]);
+    return withPlaceholderAssets(Array.from(byId.values()), activeProject);
+  }, [customAssets, activeProject]);
 
   const presetsMap = useMemo(() => new Map(allPresets.map((p) => [p.id, p])), [allPresets]);
   const assetsMap = useMemo(() => new Map(allAssets.map((a) => [a.id, a])), [allAssets]);

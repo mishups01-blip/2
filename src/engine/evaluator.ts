@@ -511,7 +511,7 @@ export function evaluateFrame(
   if (scene) {
     for (const inst of [...scene.characters].sort((a, b) => a.zIndex - b.zIndex)) {
       const charDef = castMap.get(inst.characterId);
-      if (!charDef) continue;
+      if (!charDef || inst.visible === false) continue;
 
       let pose: Required<RigPose> = {
         ...NEUTRAL_POSE,

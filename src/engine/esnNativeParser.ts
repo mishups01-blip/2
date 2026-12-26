@@ -1,3 +1,4 @@
+import { buildActors, defaultActors, namedEntries, normalizeCamera } from './esnActors';
 import { createStarterProject } from './seedProject';
 import type { EsnPropAttachment, Project, ScenePropInstance, ValidationIssue } from '../types/esn';
 import { CORE_PROP_ASSETS } from './assetLibrary';
@@ -1003,21 +1004,23 @@ export function parseNativeESN(rawText: string): NativeParseResult {
   }
 
   // Build Cast
-  const cast: Project['cast'] = Array.isArray(payloadData?.cast)
-    ? (payloadData!.cast as Project['cast'])
+  const castEntries = namedEntries(castBlock);
+  const payloadCast = payloadData?.cast as Project['cast'] | undefined;
+  // An empty PAYLOAD cast must not hide characters written in the CAST block.
+  const cast: Project['cast'] = payloadCast?.length
+    ? payloadCast
     : Array.isArray(castBlock?.fields.members)
     ? (castBlock!.fields.members as Project['cast'])
-    : (castBlock?.children || [])
-        .filter((c) => c.blockType === 'CHARACTER')
+    : castEntries
         .map((ch, idx) => ({
-          id: String(ch.fields.id || `char_esn_${idx + 1}`),
-          name: String(ch.label || ch.fields.name || `CHAR_${idx + 1}`),
+          id: String(ch.fields.id || `char_${ch.name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '_') || idx + 1}`),
+          name: ch.name,
           role: String(ch.fields.role || 'Character'),
           artStyle: (ch.fields.artStyle as Project['visualProfile']) || 'pixel',
           palette: {
-            primary: String((ch.fields.palette as Record<string, unknown>)?.primary || ch.fields.color || '#F4F4F5'),
-            secondary: String((ch.fields.palette as Record<string, unknown>)?.secondary || '#D4D4D8'),
-            outline: String((ch.fields.palette as Record<string, unknown>)?.outline || '#18181B'),
+            primary: String((ch.fields.palette as Record<string, unknown>)?.primary || (ch.fields.colors as string[] | undefined)?.[0] || ch.fields.color || '#F4F4F5'),
+            secondary: String((ch.fields.palette as Record<string, unknown>)?.secondary || (ch.fields.colors as string[] | undefined)?.[1] || '#D4D4D8'),
+            outline: String((ch.fields.palette as Record<string, unknown>)?.outline || (ch.fields.colors as string[] | undefined)?.[2] || '#18181B'),
             blush: String((ch.fields.palette as Record<string, unknown>)?.blush || '#FCA5A5'),
             eye: String((ch.fields.palette as Record<string, unknown>)?.eye || '#18181B'),
             accent: String((ch.fields.palette as Record<string, unknown>)?.accent || '#E5A93C'),
@@ -1057,16 +1060,9 @@ export function parseNativeESN(rawText: string): NativeParseResult {
           const dur = Math.max(0.5, Number(sb.fields.duration ?? sb.fields.durationSec ?? 4));
           const start = sb.fields.startTime !== undefined ? Number(sb.fields.startTime) : sceneCursor;
           sceneCursor = start + dur;
-          const sceneCharacters = Array.isArray(sb.fields.characters)
+          const sceneCharacters = Array.isArray(sb.fields.characters) && typeof sb.fields.characters[0] === 'object'
             ? (sb.fields.characters as Project['scenes'][0]['characters'])
-            : cast.map((c, ci) => ({
-                characterId: c.id,
-                x: cast.length === 1 ? 480 : ci === 0 ? 340 : 620,
-                y: 412,
-                facing: (ci === 0 ? 1 : -1) as 1 | -1,
-                scale: 1,
-                zIndex: 10 + ci,
-              }));
+            : defaultActors(cast);
           const leadChar = sceneCharacters[0];
           const propChildren: ScenePropInstance[] = sb.children
             .filter((c) => c.blockType === 'PROP')
@@ -1127,7 +1123,7 @@ export function parseNativeESN(rawText: string): NativeParseResult {
             props: mergedProps,
             actionSummary: String(sb.fields.action || sb.fields.actionSummary || ''),
             reactionSummary: String(sb.fields.reaction || sb.fields.reactionSummary || ''),
-            cameraPresetId: String(sb.fields.camera || sb.fields.cameraPresetId || 'two_shot') as Project['scenes'][0]['cameraPresetId'],
+            cameraPresetId: normalizeCamera(sb.fields.camera || sb.fields.cameraPresetId),
             startTime: Number(start.toFixed(2)),
             durationSec: Number(dur.toFixed(2)),
             transitionIn: (sb.fields.transitionIn || 'cut') as 'cut' | 'fade' | 'slide' | 'wipe',
@@ -1161,6 +1157,16 @@ export function parseNativeESN(rawText: string): NativeParseResult {
     throw err;
   }
 
+  scenes = scenes.map((sc) => ({
+    ...sc,
+    cameraPresetId: normalizeCamera(sc.cameraPresetId),
+    characters: sc.characters?.length ? sc.characters : defaultActors(cast),
+  }));
+  const actorTracks = payloadData?.scenes
+    ? []
+    : buildActors(sceneBlocks, scenes, cast, castEntries.map((e) => e.key), issues);
+  const savedTracks = (payloadData?.tracks as Project['tracks'] | undefined) ?? [];
+
   const project: Project = {
     id: String(projBlock?.fields.id || payloadData?.id || `proj_esn_${Date.now()}`),
     schemaVersion: String(rootFields.SCHEMA_VERSION || projBlock?.fields.schemaVersion || '1.0.0'),
@@ -1180,7 +1186,7 @@ export function parseNativeESN(rawText: string): NativeParseResult {
     script,
     cast,
     scenes,
-    tracks: Array.isArray(payloadData?.tracks) ? (payloadData!.tracks as Project['tracks']) : [],
+    tracks: savedTracks.length ? savedTracks : actorTracks,
     interactionEvents: Array.isArray(payloadData?.interactionEvents)
       ? (payloadData!.interactionEvents as Project['interactionEvents'])
       : [],

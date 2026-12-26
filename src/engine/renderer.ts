@@ -549,6 +549,12 @@ export function drawProceduralProp(
         drawRoundedRect(ctx, -w / 2, -h, w, h, 4);
         ctx.fill();
         ctx.stroke();
+        if (asset.tags.includes('placeholder')) {
+          ctx.fillStyle = '#F8FAFC';
+          ctx.font = '10px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(asset.name, 0, -h - 4);
+        }
       }
     }
   }
